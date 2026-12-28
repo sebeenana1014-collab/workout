@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>넷이서 운동</title>
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website"><meta property="og:url" content="https://sebeenana1014-collab.github.io/workout/"><meta property="og:title" content="넷이서 운동">
-<meta property="og:description" content="운동한 날 체크하기"><meta property="og:image" content="https://sebeenana1014-collab.github.io/workout/thumb.png">
+<meta property="og:description" content="운동·자기계발 한 날 체크하기"><meta property="og:image" content="https://sebeenana1014-collab.github.io/workout/thumb.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
@@ -30,46 +30,63 @@ h2{font-size:19px;margin:26px 0 10px}
 .note{color:var(--sub);font-size:15px;min-height:24px;margin:10px 0}.sum{margin-top:26px}.sum h2{margin:0 0 12px}
 .copy{width:100%;border:2px solid var(--ink);border-radius:10px;font-weight:700;margin:16px 0 40px;min-height:50px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.board{--b:light-dark(#c23f2b,#8f2b1c)}.board+.board{--b:light-dark(#285a8c,#1c4166)}
+.sum{background:var(--b)}.board h2.t{font:400 27px/1.1 'Black Han Sans',sans-serif;margin:30px 0 12px;color:light-dark(var(--b),var(--ink))}.board+.board h2.t{margin-top:40px}
 </style></head><body>
 <div id="app"></div>
-<script id="main">{
-const $=i=>document.getElementById(i),P=['다하','세빈','시윤','지안'],C=['#1769d1','#c02672','#16794a','#a35b00'];
-const DB='https://workout-554de-default-rtdb.asia-southeast1.firebasedatabase.app/workout',ID=['daha','sebin','siyun','jian'],S=Object.fromEntries(P.map(p=>[p,[]]));
-const two=n=>String(n).padStart(2,'0'),now=()=>new Date(),key=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
+<script>{
+const URL_='https://workout-554de-default-rtdb.asia-southeast1.firebasedatabase.app/';
+const P=['다하','세빈','시윤','지안'],ID=['daha','sebin','siyun','jian'],C=['#1769d1','#c02672','#16794a','#a35b00'];
+const B=[{path:'workout',name:'운동',day:'운동한 날'},{path:'study',name:'근무 외 자기계발',day:'자기계발한 날'}];
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
+const two=n=>String(n).padStart(2,'0'),key=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
 const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
+// 첫 기간은 12월 28일부터 1월 말까지 합쳐서 센다
 const FIRST='2027-01',per=d=>{const m=d.slice(0,7);return m<FIRST?FIRST:m},from=m=>m===FIRST?'2026-12-28':m+'-01',md=k=>+k.slice(5,7)+'/'+ +k.slice(8);
-const name=m=>m===FIRST?'12월 막주+1월':+m.slice(5)+'월';
-let ym=per(get('ym')||key(now())),me=+(get('me')??1),ready=false,msg='';
-const count=(p,m)=>S[p].filter(d=>d>=from(m)&&d<=m+'-31').length;
-$('app').innerHTML=`<div class="top"><div class="in"><h1>넷이서 운동</h1><div class="mon"><button id="prev" aria-label="지난달">‹</button><b id="ml"></b><button id="next" aria-label="다음 달">›</button></div></div></div>
-<div class="in"><h2>이름 고르고 날짜를 누르세요</h2><div class="who">${P.map((p,i)=>`<button data-p="${i}" style="--c:${C[i]}">${p}</button>`).join('')}</div><p class="note" id="note" role="status"></p><div class="cal" id="cal"></div></div><div class="top sum"><div class="in"><h2 id="ch"></h2><div id="lanes">${P.map((p,i)=>`<div class="lane"><b>${p}</b><div class="run"><u></u><i style="background:${C[i]}"></i></div><div class="num"></div></div>`).join('')}</div></div></div><div class="in"><button class="copy" id="copy">운동 현황 복사해서 카톡에 붙이기</button></div>`;
-const draw=()=>{
- const [y,m]=ym.split('-').map(Number),t=key(now()),n=P.map(p=>count(p,ym)),max=Math.max(12,...n);
- $('ml').textContent=ym===FIRST?'12월 28일~1월 31일':y+'년 '+m+'월';$('prev').style.visibility=ym===FIRST?'hidden':'';
- document.querySelectorAll('.lane').forEach((l,i)=>{const w=n[i]/max*100+'%';l.querySelector('u').style.width=w;l.querySelector('i').style.left=w;l.querySelector('.num').innerHTML=n[i]+'<small>회</small>'});
- document.querySelectorAll('.who button').forEach((b,i)=>b.setAttribute('aria-pressed',i===me));
- $('note').textContent=msg||(ready?'운동한 날을 누르면 체크, 다시 누르면 취소돼요.':'기록을 불러오는 중이에요.');
- $('ch').textContent=name(ym)+' 횟수';
+const label=m=>m===FIRST?'12월 막주+1월':+m.slice(5)+'월';
+let ym=per(get('ym')||key(new Date())),me=+(get('me')??1),copied='';
+for(const b of B)Object.assign(b,{S:Object.fromEntries(P.map(p=>[p,[]])),ready:false,msg:'',pend:0,lock:new Set()});
+const count=(b,p)=>b.S[p].filter(d=>d>=from(ym)&&d<=ym+'-31').length;
+
+$('#app').innerHTML=`<div class="top"><div class="in"><h1>넷이서 운동</h1><div class="mon"><button id="prev" aria-label="이전 기간">‹</button><b id="ml"></b><button id="next" aria-label="다음 달">›</button></div></div></div>
+${B.map((b,n)=>`<section class="board" data-b="${n}"><div class="in"><h2 class="t">${b.name}</h2><div class="who">${P.map((p,i)=>`<button data-p="${i}" style="--c:${C[i]}">${p}</button>`).join('')}</div><p class="note" role="status"></p><div class="cal"></div></div>
+<div class="top sum"><div class="in"><h2 class="ch"></h2>${P.map((p,i)=>`<div class="lane"><b>${p}</b><div class="run"><u></u><i style="background:${C[i]}"></i></div><div class="num"></div></div>`).join('')}</div></div></section>`).join('')}
+<div class="in"><button class="copy" id="copy"></button></div>`;
+const EL=$$('.board');
+
+const draw=b=>{
+ const e=EL[B.indexOf(b)],[y,m]=ym.split('-').map(Number),t=key(new Date()),n=P.map(p=>count(b,p)),max=Math.max(12,...n);
+ $$('.lane',e).forEach((l,i)=>{const w=n[i]/max*100+'%';$('u',l).style.width=w;$('i',l).style.left=w;$('.num',l).innerHTML=n[i]+'<small>회</small>'});
+ $$('.who button',e).forEach((x,i)=>x.setAttribute('aria-pressed',i===me));
+ $('.note',e).textContent=b.msg||(b.ready?`${b.day}을 누르면 체크, 다시 누르면 취소돼요.`:'기록을 불러오는 중이에요.');
+ $('.ch',e).textContent=label(ym)+' 횟수';
  const a=new Date(from(ym)+'T00:00'),z=new Date(y,m,0);
  let h=[...'일월화수목금토'].map(d=>`<span>${d}</span>`).join('')+'<span></span>'.repeat(a.getDay());
- for(;a<=z;a.setDate(a.getDate()+1)){const k=key(a),d=a.getDate(),on=S[P[me]].includes(k),f=k>t;
-  h+=`<button data-d="${k}" style="--c:${C[me]}" class="${on?'on ':''}${k===t?'now ':''}${f?'fut':''}" ${f?'disabled':''} aria-pressed="${on}" aria-label="${md(k)} ${P.filter(p=>S[p].includes(k)).join(', ')}">${d===1||k===from(ym)?md(k):d}<div class="dots">${P.map((p,i)=>S[p].includes(k)?`<i style="background:${C[i]}"></i>`:'').join('')}</div></button>`}
- $('cal').innerHTML=h};
-const load=async()=>{const q=await fetch(DB+'.json',{cache:'no-store'});if(!q.ok)throw 0;const v=await q.json()||{};P.forEach((p,i)=>S[p]=Object.keys(v[ID[i]]||{}).sort());ready=true};
-const sync=()=>pend?0:load().then(()=>{if(/불러오지/.test(msg))msg='';if(!pend)draw()}).catch(()=>{msg='기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';draw()});
-let pend=0;const lock=new Set();
-const flip=async k=>{if(!ready)return;const p=P[me],path=ID[me]+'/'+k;if(lock.has(path))return;lock.add(path);pend++;
- const on=!S[p].includes(k),set=v=>{S[p]=S[p].filter(d=>d!==k);if(v)S[p].push(k)};set(on);msg='저장하는 중이에요.';draw();
- try{const q=await fetch(DB+'/'+path+'.json',on?{method:'PUT',body:'true'}:{method:'DELETE'});if(!q.ok)throw 0;msg=`${p} ${md(k)} ${on?'체크했어요.':'취소했어요.'}`}catch{set(!on);msg='저장하지 못했어요. 다시 눌러 주세요.'}
- pend--;lock.delete(path);draw()};
-const copy=async t=>{try{await navigator.clipboard.writeText(t);msg='복사했어요. 카톡방에 붙여 넣으세요.'}catch{msg=t}draw()};
-const move=n=>{const [y,m]=ym.split('-').map(Number);ym=per(key(new Date(y,m-1+n,1)));put('ym',ym);draw()};
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-document.querySelector('.who').onclick=e=>{const b=e.target.closest('button');if(b){me=+b.dataset.p;put('me',me);if(!pend)msg='';draw()}};
-$('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d;flip(k)};
-$('copy').onclick=()=>copy(`${name(ym)} 운동 현황\n`+P.map(p=>[p,count(p,ym)]).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`${p} ${n}회`).join('\n'));
-draw();
-sync();
-try{const e=new EventSource(DB+'.json');e.addEventListener('put',()=>sync());e.addEventListener('patch',()=>sync())}catch{}
-document.addEventListener('visibilitychange',()=>document.hidden||sync());
+ for(;a<=z;a.setDate(a.getDate()+1)){const k=key(a),d=a.getDate(),on=b.S[P[me]].includes(k),f=k>t;
+  h+=`<button data-d="${k}" style="--c:${C[me]}" class="${on?'on ':''}${k===t?'now ':''}${f?'fut':''}" ${f?'disabled':''} aria-pressed="${on}" aria-label="${md(k)} ${P.filter(p=>b.S[p].includes(k)).join(', ')}">${d===1||k===from(ym)?md(k):d}<div class="dots">${P.map((p,i)=>b.S[p].includes(k)?`<i style="background:${C[i]}"></i>`:'').join('')}</div></button>`}
+ $('.cal',e).innerHTML=h};
+const drawAll=()=>{const [y,m]=ym.split('-');$('#ml').textContent=ym===FIRST?'12월 28일~1월 31일':y+'년 '+ +m+'월';$('#prev').style.visibility=ym===FIRST?'hidden':'';
+ $('#copy').textContent=copied||'전체 현황 복사해서 카톡에 붙이기';B.forEach(draw)};
+
+const sync=async b=>{if(b.pend)return;
+ try{const q=await fetch(URL_+b.path+'.json',{cache:'no-store'});if(!q.ok)throw 0;const v=await q.json()||{};if(b.pend)return;
+  P.forEach((p,i)=>b.S[p]=Object.keys(v[ID[i]]||{}).sort());b.ready=true;if(/불러오지/.test(b.msg))b.msg=''}
+ catch{b.msg='기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'}
+ draw(b)};
+const flip=async(b,k)=>{const p=P[me],path=b.path+'/'+ID[me]+'/'+k;if(!b.ready||b.lock.has(path))return;b.lock.add(path);b.pend++;
+ const on=!b.S[p].includes(k),set=v=>{b.S[p]=b.S[p].filter(d=>d!==k);if(v)b.S[p].push(k)};set(on);b.msg='저장하는 중이에요.';draw(b);
+ try{const q=await fetch(URL_+path+'.json',on?{method:'PUT',body:'true'}:{method:'DELETE'});if(!q.ok)throw 0;b.msg=`${p} ${md(k)} ${on?'체크했어요.':'취소했어요.'}`}
+ catch{set(!on);b.msg='저장하지 못했어요. 다시 눌러 주세요.'}
+ b.pend--;b.lock.delete(path);draw(b)};
+
+const move=n=>{const [y,m]=ym.split('-').map(Number);ym=per(key(new Date(y,m-1+n,1)));put('ym',ym);drawAll()};
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);
+EL.forEach((e,n)=>{const b=B[n];
+ $('.who',e).onclick=v=>{const x=v.target.closest('button');if(!x)return;me=+x.dataset.p;put('me',me);B.forEach(q=>{if(!q.pend&&q.ready)q.msg=''});drawAll()};
+ $('.cal',e).onclick=v=>{const x=v.target.closest('button');if(x)flip(b,x.dataset.d)}});
+$('#copy').onclick=async()=>{const t=B.map(b=>`[${label(ym)} ${b.name}]\n`+P.map(p=>[p,count(b,p)]).sort((x,y)=>y[1]-x[1]).map(([p,n])=>`${p} ${n}회`).join('\n')).join('\n\n');
+ try{await navigator.clipboard.writeText(t);copied='복사했어요. 카톡방에 붙여 넣으세요.'}catch{copied='복사하지 못했어요. 다시 눌러 주세요.'}drawAll();setTimeout(()=>{copied='';drawAll()},2500)};
+drawAll();
+for(const b of B){sync(b);try{const e=new EventSource(URL_+b.path+'.json');e.addEventListener('put',()=>sync(b));e.addEventListener('patch',()=>sync(b))}catch{}}
+document.addEventListener('visibilitychange',()=>document.hidden||B.forEach(sync));
 }</script></body></html>
